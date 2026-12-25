@@ -1,7 +1,7 @@
 ## Install
 1. Click the button above (or *Settings → Add-ons → Add-on store → ⋮ → Repositories* and add
    `https://github.com/HonzaZerak/home-assistant-voice-pe-custom-wake-word`).
-2. Install **OLAF Laboratory – Wake Word Trainer**, start it, open it from the sidebar.
+2. Install **OLAF – Wake Word Trainer**, start it, open it from the sidebar.
 
 Requirements: **x86-64** Home Assistant (NUC, mini PC, VM) and ~**30 GB** free disk – the training data
 (~7 GB download) is downloaded and unpacked once to `/share/wake_word_trainer/cache` (delete the folder to free

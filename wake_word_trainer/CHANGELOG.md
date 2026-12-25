@@ -1,7 +1,7 @@
 # Changelog
 
 ## 0.1.8
-- Renamed to OLAF Laboratory – Wake Word Trainer.
+- Renamed to OLAF – Wake Word Trainer.
 
 ## 0.1.7
 - First public version, tested end-to-end (Czech „Hej Olafe“, 10 own recordings, ~35 min training).

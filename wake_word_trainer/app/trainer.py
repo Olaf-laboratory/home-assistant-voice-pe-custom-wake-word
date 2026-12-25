@@ -395,7 +395,7 @@ def stage_export(tfl, settings):
     slug = slugify(settings["wake_word"])
     OUT.mkdir(parents=True, exist_ok=True)
     manifest = {
-        "type": "micro", "wake_word": settings["wake_word"], "author": "OLAF Laboratory – Wake Word Trainer",
+        "type": "micro", "wake_word": settings["wake_word"], "author": "OLAF – Wake Word Trainer",
         "website": "https://github.com/HonzaZerak/home-assistant-voice-pe-custom-wake-word",
         "model": f"{slug}.tflite", "trained_languages": [settings["language"].split("_")[0]], "version": 2,
         "micro": {"probability_cutoff": float(settings.get("cutoff", 0.97)), "feature_step_size": 10,

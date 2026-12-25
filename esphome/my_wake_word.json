@@ -1,7 +1,7 @@
 {
   "type": "micro",
   "wake_word": "Hej Olafe",
-  "author": "OLAF Laboratory – Wake Word Trainer",
+  "author": "OLAF – Wake Word Trainer",
   "website": "https://github.com/kahrendt/microWakeWord",
   "model": "my_wake_word.tflite",
   "trained_languages": ["cs"],
