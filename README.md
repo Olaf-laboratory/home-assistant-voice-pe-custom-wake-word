@@ -1,3 +1,5 @@
+<img src="docs/olaf-logo.png" width="96" align="right" alt="OLAF">
+
 # OLAF – Wake Word Trainer
 
 **Your own wake word for Home Assistant Voice PE.**

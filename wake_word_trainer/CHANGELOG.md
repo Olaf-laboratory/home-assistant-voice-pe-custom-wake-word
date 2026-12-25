@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.10
+- OLAF logo and icon.
+
 ## 0.1.8
 - Renamed to OLAF – Wake Word Trainer.
 
