@@ -1,4 +1,6 @@
-# Wake Word Trainer – your own wake word for Home Assistant Voice PE
+# OLAF Laboratory – Wake Word Trainer
+
+**Your own wake word for Home Assistant Voice PE.**
 
 [![Open your Home Assistant instance and show the add add-on repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FHonzaZerak%2Fhome-assistant-voice-pe-custom-wake-word)
 
@@ -23,7 +25,7 @@ that's why recording is built into this add-on.
 ## Install
 1. Click the button above (or *Settings → Add-ons → Add-on store → ⋮ → Repositories* and add
    `https://github.com/HonzaZerak/home-assistant-voice-pe-custom-wake-word`).
-2. Install **Wake Word Trainer**, start it, open it from the sidebar.
+2. Install **OLAF Laboratory – Wake Word Trainer**, start it, open it from the sidebar.
 
 Requirements: **x86-64** Home Assistant (NUC, mini PC, VM) and ~**30 GB** free disk – the training data
 (~7 GB download) is downloaded and unpacked once to `/share/wake_word_trainer/cache` (delete the folder to free
@@ -89,7 +91,7 @@ appreciated.
 * Training data downloaded by the add-on (MIT RIRs, AudioSet, FMA, microWakeWord negative sets) has mixed
   licenses – **models you train are for personal, non-commercial use** (same note as the official notebook).
 
-## More projects by ZetorX
+## More projects by OLAF Laboratory
 
 * [bosch-oven-dbus-esphome](https://github.com/HonzaZerak/bosch-oven-dbus-esphome) – Bosch Serie 8 oven without Home Connect – BSH D-Bus 2 decoded
 * [samsung-washer-ww90ta-esphome](https://github.com/HonzaZerak/samsung-washer-ww90ta-esphome) – Samsung WW90TA washer – panel line sniffer
@@ -106,7 +108,7 @@ appreciated.
 
 ## Author
 
-**ZetorX** – ☕ [ko-fi.com/honza26255](https://ko-fi.com/honza26255)
+**OLAF Laboratory** – ☕ [ko-fi.com/honza26255](https://ko-fi.com/honza26255)
 
 ## License
 
