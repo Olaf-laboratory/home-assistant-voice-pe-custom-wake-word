@@ -1,5 +1,5 @@
 name: OLAF – Wake Word Trainer
-version: "0.1.10"
+version: "0.1.11"
 slug: wake_word_trainer
 description: Train your own wake word for Home Assistant Voice PE (microWakeWord) – type the word, record your voice, click Train.
 url: https://github.com/Olaf-laboratory/home-assistant-voice-pe-custom-wake-word

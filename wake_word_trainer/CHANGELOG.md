@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.11
+- Detailed step-by-step guide (Documentation tab).
+- The link for recording on a phone/PC is always shown on the page.
+
 ## 0.1.10
 - OLAF logo and icon.
 

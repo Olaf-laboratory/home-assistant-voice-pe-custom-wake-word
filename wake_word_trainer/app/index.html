@@ -176,13 +176,14 @@ async function del(kind, name) { await fetch(api(`audio/${kind}/${name}`), { met
 const micOk = !!(navigator.mediaDevices && window.isSecureContext);
 const micInfo = document.getElementById('micInfo');
 async function micLink(force) {
-  if (micOk && !force) return;
+  if (location.port === '8765') return;          // already on the recording page
   if (!S) await load();
   const host = location.hostname;
-  micInfo.innerHTML = `<span class="warn">The microphone is not available on this page (it needs HTTPS and is blocked inside the Home Assistant frame).</span> Open
-    <a target="_blank" href="https://${host}:8765/?t=${encodeURIComponent(S.token)}">https://${host}:8765</a>
-    (accept the self-signed certificate warning once) – or upload recordings from your phone.`;
-  document.getElementById('recBtn').disabled = true;
+  const url = `https://${host}:8765/?t=${encodeURIComponent(S.token)}`;
+  micInfo.innerHTML = (force || !micOk ? '<span class="warn">The microphone is not available on this page (it needs HTTPS and is blocked inside the Home Assistant frame).</span> ' : '') +
+    `📱 <b>Record on your phone or PC:</b> open <a target="_blank" href="${url}">https://${host}:8765</a>
+    (accept the certificate warning once). Keep this link private – it contains your access key.`;
+  if (!micOk) document.getElementById('recBtn').disabled = true;
 }
 async function getStream() { return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } }); }
 function recordFor(stream, ms) {
