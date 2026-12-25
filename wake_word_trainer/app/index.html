@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wake Word Trainer</title>
+<style>
+  :root { --bg:#f0f2f5; --card:#fff; --text:#212121; --muted:#6b6b6b; --accent:#03a9f4; --red:#e53935; --green:#43a047; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111418; --card:#1c1f24; --text:#e6e6e6; --muted:#9aa0a6; } }
+  body { margin:0; font-family: system-ui, Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width: 860px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 24px; margin: 8px 0 4px; } .sub { color:var(--muted); margin:0 0 16px; }
+  .card { background:var(--card); border-radius:14px; padding:18px 20px; margin-bottom:16px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .card h2 { font-size:18px; margin:0 0 10px; } .step { color:var(--accent); margin-right:6px; }
+  label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
+  input, select { width:100%; box-sizing:border-box; padding:10px; border-radius:8px; border:1px solid #8884; background:transparent; color:var(--text); font-size:15px; }
+  select option { color:#000; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; } .row > div { flex:1; min-width:160px; }
+  button { border:0; border-radius:10px; padding:10px 16px; font-size:15px; cursor:pointer; background:var(--accent); color:#fff; margin:6px 6px 0 0; }
+  button.secondary { background:#8883; color:var(--text); } button.red { background:var(--red); }
+  button:disabled { opacity:.45; cursor:default; }
+  .big { font-size:18px; padding:14px 22px; }
+  .list { max-height:220px; overflow:auto; margin-top:10px; border-top:1px solid #8883; }
+  .item { display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid #8882; font-size:14px; }
+  .item span { flex:1; } .item button { padding:4px 10px; font-size:13px; margin:0; }
+  .hint { font-size:13px; color:var(--muted); } .warn { color:#f57c00; } .ok { color:var(--green); } .err { color:var(--red); }
+  .bar { height:10px; background:#8883; border-radius:6px; overflow:hidden; margin:10px 0; }
+  .bar div { height:100%; background:var(--accent); width:0; transition:width .5s; }
+  pre { background:#0003; padding:10px; border-radius:8px; font-size:12px; max-height:260px; overflow:auto; white-space:pre-wrap; }
+  table { border-collapse:collapse; width:100%; font-size:14px; } td, th { padding:6px; border-bottom:1px solid #8883; text-align:left; }
+  .rec { width:16px; height:16px; border-radius:50%; background:var(--red); display:inline-block; vertical-align:middle; animation: p 1s infinite; }
+  @keyframes p { 50% { opacity:.3; } }
+  .count { font-size:28px; font-weight:700; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🎙️ Wake Word Trainer</h1>
+  <p class="sub">Your own wake word for Home Assistant Voice PE – type it, record your voice, click Train.</p>
+
+  <div class="card">
+    <h2><span class="step">1</span>Your wake word</h2>
+    <div class="row">
+      <div><label>Wake word (as shown in Home Assistant)</label><input id="wake_word" placeholder="e.g. Hey Olaf"></div>
+      <div><label>Language of the voices</label><select id="language"></select></div>
+    </div>
+    <label>How to pronounce it (optional – phonetic spellings, separate with ;)</label>
+    <input id="spellings" placeholder="e.g. hey oh-laf; hey olaf">
+    <button class="secondary" onclick="preview()">▶ Listen to a synthetic sample</button>
+    <span class="hint" id="previewMsg"></span>
+    <p class="hint">If the synthetic voice says it wrong, change the spelling until it sounds right.</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="step">2</span>Record your voice</h2>
+    <p class="hint">Say the wake word once per recording – normally, quietly, from across the room, tired, happy …
+      <b>Everyone who will use it should record ~20–50 times.</b> More real recordings = a better model.</p>
+    <div id="micInfo" class="hint"></div>
+    <button class="big" id="recBtn" onclick="recordSeries()">● Record 10×</button>
+    <button class="secondary" onclick="pick('positive')">⬆ Upload files</button>
+    <span id="recState"></span>
+    <div class="row" style="margin-top:8px"><div><span class="count" id="posCount">0</span> <span class="hint">recordings of the wake word</span></div></div>
+    <div class="list" id="posList"></div>
+    <details style="margin-top:12px">
+      <summary>Optional: things it must NOT react to (TV, radio, talking in the room)</summary>
+      <p class="hint">Upload or record longer clips of your TV / normal conversation – the model learns to ignore them
+        and they are used to count false alarms after training.
+        <b class="warn">They must NOT contain the wake word</b> – e.g. Voice PE / Assist debug recordings start with it,
+        don't use those.</p>
+      <button class="secondary" onclick="recordNegative()">● Record 30 s of room sound</button>
+      <button class="secondary" onclick="pick('negative')">⬆ Upload files</button>
+      <div class="list" id="negList"></div>
+    </details>
+    <input type="file" id="file" accept="audio/*" multiple style="display:none">
+  </div>
+
+  <div class="card">
+    <h2><span class="step">3</span>Train</h2>
+    <details><summary class="hint">Detection settings</summary>
+      <div class="row">
+        <div><label>Probability cutoff (higher = fewer false alarms)</label><input id="cutoff" type="number" step="0.01" min="0.5" max="0.999"></div>
+        <div><label>Sliding window (frames)</label><input id="sliding_window" type="number" min="1" max="20"></div>
+      </div>
+    </details>
+    <p class="hint">First training downloads ~7 GB of noise / speech data (needs ~30 GB of disk once unpacked, kept in
+      <code>/share/wake_word_trainer/cache</code>). Training runs on the CPU – about 30–40 min on a modern mini PC
+      (plus the download the first time). You can close this page.</p>
+    <button class="big" id="trainBtn" onclick="train()">🚀 Train</button>
+    <button class="red" id="cancelBtn" onclick="cancel()" style="display:none">Cancel</button>
+    <div class="bar"><div id="bar"></div></div>
+    <div id="statusMsg" class="hint"></div>
+    <details><summary class="hint">Log</summary><pre id="log"></pre></details>
+  </div>
+
+  <div class="card" id="resultCard" style="display:none">
+    <h2><span class="step">4</span>Put it on the Voice PE</h2>
+    <div id="result"></div>
+  </div>
+</main>
+<script>
+const qs = new URLSearchParams(location.search); const TOKEN = qs.get('t') || '';
+const api = (p) => 'api/' + p + (TOKEN ? (p.includes('?') ? '&' : '?') + 't=' + encodeURIComponent(TOKEN) : '');
+let S = null, saveTimer = null;
+
+async function load() {
+  S = await (await fetch(api('state'))).json();
+  const sel = document.getElementById('language');
+  if (!sel.options.length || sel.options.length !== S.languages.length) {
+    sel.innerHTML = S.languages.map(l => `<option value="${l.code}">${l.name} – ${l.speakers} voice${l.speakers > 1 ? 's' : ''}</option>`).join('');
+  }
+  for (const k of ['wake_word', 'spellings', 'language', 'cutoff', 'sliding_window']) {
+    const el = document.getElementById(k); if (document.activeElement !== el) el.value = S.settings[k];
+  }
+  renderLists(); renderStatus();
+}
+function renderLists() {
+  for (const kind of ['positive', 'negative']) {
+    const el = document.getElementById(kind === 'positive' ? 'posList' : 'negList');
+    el.innerHTML = S[kind].slice().reverse().map(r => `<div class="item"><span>${r.name} · ${r.seconds} s</span>
+      <button class="secondary" onclick="play('${kind}','${r.name}')">▶</button>
+      <button class="secondary" onclick="del('${kind}','${r.name}')">🗑</button></div>`).join('') || '<p class="hint">nothing yet</p>';
+  }
+  const n = S.positive.length, c = document.getElementById('posCount');
+  c.textContent = n; c.className = 'count ' + (n >= 20 ? 'ok' : 'warn');
+}
+function renderStatus() {
+  const st = S.status || {}, run = !!st.running;
+  document.getElementById('trainBtn').disabled = run;
+  document.getElementById('cancelBtn').style.display = run ? '' : 'none';
+  document.getElementById('bar').style.width = Math.round((st.progress || 0) * 100) + '%';
+  const m = document.getElementById('statusMsg');
+  m.textContent = st.message ? (run ? '⏳ ' : st.stage === 'error' ? '❌ ' : '✅ ') + st.message : '';
+  m.className = 'hint ' + (st.stage === 'error' ? 'err' : '');
+  if (st.stage === 'done') showResult(st);
+}
+function showResult(st) {
+  const slug = st.slug, t = st.test || {}, rows = Object.entries(t.cutoffs || {});
+  let table = '';
+  if (t.holdout || t.negative_minutes) {
+    table = `<p>Test on recordings the model never saw during training:</p><table><tr><th>cutoff</th>
+      <th>detected (${t.holdout} held-out)</th><th>false alarms (${t.negative_minutes} min of your negatives)</th></tr>` +
+      rows.map(([c, r]) => `<tr><td>${c}</td><td>${t.holdout ? r.detected + '/' + t.holdout : '–'}</td><td>${t.negative_minutes ? r.false_alarms : '–'}</td></tr>`).join('') +
+      '</table><p class="hint">Pick the highest cutoff that still detects you well, set it above and train again – or edit the .json.</p>';
+  }
+  document.getElementById('resultCard').style.display = '';
+  document.getElementById('result').innerHTML = `<p class="ok">Model ready (${st.minutes} min).</p>${table}
+    <p>Files were saved to <code>/config/esphome/wake_words/${slug}.json</code> and <code>.tflite</code>.
+      <a href="${api('result/' + slug + '.tflite')}">download .tflite</a> · <a href="${api('result/' + slug + '.json')}">download .json</a></p>
+    <ol><li>ESPHome add-on → your Voice PE → <b>Take control</b> (once).</li>
+      <li>Add to its YAML and click <b>Install</b>:</li></ol>
+    <pre>micro_wake_word:\n  models:\n    - model: wake_words/${slug}.json\n      id: ${slug}</pre>
+    <ol start="3"><li>Settings → Voice assistants → your Voice PE → Wake word → <b>${S.settings.wake_word}</b>.</li></ol>
+    <p class="hint warn">After this, do not install the factory firmware updates for the Voice PE – they would replace the model.
+      Update through ESPHome instead.</p>`;
+}
+function saveSoon() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    const body = {}; for (const k of ['wake_word', 'spellings', 'language', 'cutoff', 'sliding_window']) body[k] = document.getElementById(k).value;
+    await fetch(api('settings'), { method: 'POST', body: JSON.stringify(body) });
+  }, 400);
+}
+for (const k of ['wake_word', 'spellings', 'language', 'cutoff', 'sliding_window']) document.getElementById(k).addEventListener('input', saveSoon);
+
+async function preview() {
+  const m = document.getElementById('previewMsg'); m.textContent = ' generating (first time downloads the voice) …';
+  await fetch(api('settings'), { method: 'POST', body: JSON.stringify({ wake_word: wake_word.value, spellings: spellings.value, language: language.value }) });
+  const r = await fetch(api('preview'));
+  if (!r.ok) { m.textContent = ' ' + ((await r.json()).error || 'failed'); return; }
+  m.textContent = ''; new Audio(URL.createObjectURL(await r.blob())).play();
+}
+function play(kind, name) { new Audio(api(`audio/${kind}/${name}`)).play(); }
+async function del(kind, name) { await fetch(api(`audio/${kind}/${name}`), { method: 'DELETE' }); load(); }
+
+// ---- microphone
+const micOk = !!(navigator.mediaDevices && window.isSecureContext);
+const micInfo = document.getElementById('micInfo');
+async function micLink(force) {
+  if (micOk && !force) return;
+  if (!S) await load();
+  const host = location.hostname;
+  micInfo.innerHTML = `<span class="warn">The microphone is not available on this page (it needs HTTPS and is blocked inside the Home Assistant frame).</span> Open
+    <a target="_blank" href="https://${host}:8765/?t=${encodeURIComponent(S.token)}">https://${host}:8765</a>
+    (accept the self-signed certificate warning once) – or upload recordings from your phone.`;
+  document.getElementById('recBtn').disabled = true;
+}
+async function getStream() { return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } }); }
+function recordFor(stream, ms) {
+  return new Promise(res => {
+    const rec = new MediaRecorder(stream), chunks = [];
+    rec.ondataavailable = e => chunks.push(e.data);
+    rec.onstop = () => res(new Blob(chunks, { type: rec.mimeType }));
+    rec.start(); setTimeout(() => rec.stop(), ms);
+  });
+}
+async function upload(kind, blob) {
+  const r = await fetch(api('upload/' + kind), { method: 'POST', body: blob });
+  if (!r.ok) alert((await r.json()).error);
+}
+async function recordSeries() {
+  const st = document.getElementById('recState'), b = document.getElementById('recBtn');
+  b.disabled = true; let stream;
+  try { stream = await getStream(); } catch (e) { b.disabled = false; micLink(true); return; }
+  for (let i = 1; i <= 10; i++) {
+    st.innerHTML = ` get ready … (${i}/10)`; await new Promise(r => setTimeout(r, 900));
+    st.innerHTML = ` <span class="rec"></span> <b>say it now</b> (${i}/10)`;
+    const blob = await recordFor(stream, 2200);
+    await upload('positive', blob); await load();
+  }
+  stream.getTracks().forEach(t => t.stop()); st.textContent = ' done – listen to a few and delete bad ones'; b.disabled = false;
+}
+async function recordNegative() {
+  let stream; try { stream = await getStream(); } catch (e) { micLink(true); return; }
+  const st = document.getElementById('recState');
+  st.innerHTML = ' <span class="rec"></span> recording 30 s of room sound (TV, talking) …';
+  const blob = await recordFor(stream, 30000); stream.getTracks().forEach(t => t.stop());
+  await upload('negative', blob); st.textContent = ''; load();
+}
+let pickKind = 'positive';
+function pick(kind) { pickKind = kind; document.getElementById('file').click(); }
+document.getElementById('file').addEventListener('change', async (e) => {
+  for (const f of e.target.files) await upload(pickKind, f);
+  e.target.value = ''; load();
+});
+
+// ---- training
+async function train() {
+  if (S.positive.length < 10 && !confirm('You have fewer than 10 own recordings. Train with synthetic voices only? (usually works badly on real voices)')) return;
+  const r = await fetch(api('train'), { method: 'POST' });
+  if (!r.ok) alert((await r.json()).error); load();
+}
+async function cancel() { if (confirm('Cancel training?')) { await fetch(api('cancel'), { method: 'POST' }); load(); } }
+async function poll() {
+  try {
+    await load();
+    if (S.status && (S.status.running || S.status.stage === 'error'))
+      document.getElementById('log').textContent = await (await fetch(api('log'))).text();
+  } catch (e) {}
+  setTimeout(poll, 3000);
+}
+load().then(micLink); poll();
+</script>
+</body>
+</html>

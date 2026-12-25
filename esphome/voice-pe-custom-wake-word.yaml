@@ -1,0 +1,49 @@
+# Home Assistant Voice PE with your own microWakeWord model.
+# Based on the official firmware package – only the wake word model is added.
+# Put my_wake_word.json + my_wake_word.tflite next to this file (folder "wake_words/" – the add-on puts them there).
+substitutions:
+  name: home-assistant-voice-pe
+  friendly_name: Home Assistant Voice PE
+
+packages:
+  # Pin the same version your device runs now (Settings → Devices → Voice PE → firmware)
+  Nabu Casa.Home Assistant Voice PE: github://esphome/home-assistant-voice-pe/home-assistant-voice.yaml@26.9.0
+
+esphome:
+  name: ${name}
+  name_add_mac_suffix: false
+  friendly_name: ${friendly_name}
+
+api:
+  encryption:
+    key: !secret voice_pe_api_key
+
+micro_wake_word:
+  models:
+    - model: wake_words/my_wake_word.json
+      id: my_wake_word
+
+# Wi-Fi is taken from the credentials stored on the device (set via Bluetooth / Improv) – no password in YAML.
+improv_serial:
+
+# Keep the factory Bluetooth set-up as a fallback (confirm with the centre button)
+esp32_ble:
+  name: ha-voice-pe
+esp32_improv:
+  authorizer: center_button
+  on_start:
+    - lambda: id(improv_ble_in_progress) = true;
+    - script.execute: control_leds
+  on_provisioned:
+    - lambda: id(improv_ble_in_progress) = false;
+    - script.execute: control_leds
+  on_stop:
+    - lambda: id(improv_ble_in_progress) = false;
+    - script.execute: control_leds
+
+wifi:
+  on_connect:
+    - delay: 5s
+    - ble.disable:
+  on_disconnect:
+    - ble.enable:

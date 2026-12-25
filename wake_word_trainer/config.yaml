@@ -1,0 +1,27 @@
+name: Wake Word Trainer
+version: "0.1.7"
+slug: wake_word_trainer
+description: Train your own wake word for Home Assistant Voice PE (microWakeWord) – type the word, record your voice, click Train.
+url: https://github.com/HonzaZerak/home-assistant-voice-pe-custom-wake-word
+arch:
+  - amd64
+init: false
+startup: application
+boot: manual
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:account-voice
+panel_title: Wake Word Trainer
+ports:
+  8765/tcp: 8765
+ports_description:
+  8765/tcp: HTTPS page for recording with the browser microphone (self-signed certificate)
+map:
+  - share:rw
+  - homeassistant_config:rw
+options:
+  training_steps: 20000
+  synthetic_samples: 2000
+schema:
+  training_steps: int(2000,100000)
+  synthetic_samples: int(200,20000)
